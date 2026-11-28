@@ -12,7 +12,7 @@ import java.io.IOException;
 
 @RestController
 @RequestMapping("/api/chat")
-@CrossOrigin(origins = "http://localhost:4200")
+@CrossOrigin(origins = "${APP_CORS_ORIGIN:http://localhost:4200}")
 public class ChatbotController {
 
     private final DatasetChatService datasetChatService;

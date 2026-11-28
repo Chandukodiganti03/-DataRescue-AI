@@ -9,7 +9,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/datasets")
-@CrossOrigin(origins = "http://localhost:4200")
+@CrossOrigin(origins = "${APP_CORS_ORIGIN:http://localhost:4200}")
 public class DatasetController {
 
     private final DatasetService datasetService;

@@ -16,7 +16,7 @@ import java.util.*;
 
 @RestController
 @RequestMapping("/api/clean")
-@CrossOrigin(origins = "http://localhost:4200")
+@CrossOrigin(origins = "${APP_CORS_ORIGIN:http://localhost:4200}")
 public class CleaningController {
 
     private final DatasetCleaningService cleaningService;

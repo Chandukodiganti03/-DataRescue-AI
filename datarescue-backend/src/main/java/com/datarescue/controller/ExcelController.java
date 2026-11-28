@@ -13,7 +13,7 @@ import com.datarescue.excel.ExcelPreviewService;
 
 @RestController
 @RequestMapping("/api/excel")
-@CrossOrigin(origins = "http://localhost:4200")
+@CrossOrigin(origins = "${APP_CORS_ORIGIN:http://localhost:4200}")
 public class ExcelController {
 
     private final ExcelReaderService excelReaderService;
