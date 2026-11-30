@@ -76,44 +76,120 @@ export class Chatbot implements OnInit {
   private router: Router
 ) {}
 
-  toggleChat(): void {
-    this.isOpen = !this.isOpen;
-    this.cdr.detectChanges();
 
-    if (this.isOpen) {
-      setTimeout(() => this.scrollToBottom(), 100);
-    }
+
+
+
+
+
+
+
+  // toggleChat(): void {
+  //   this.isOpen = !this.isOpen;
+  //   this.cdr.detectChanges();
+
+  //   if (this.isOpen) {
+  //     setTimeout(() => this.scrollToBottom(), 100);
+  //   }
+  // }
+
+
+
+
+  toggleChat(): void {
+  this.isOpen = !this.isOpen;
+
+  if (this.isOpen) {
+    this.loadDatasets();
+    setTimeout(() => this.scrollToBottom(), 100);
   }
+
+  this.cdr.detectChanges();
+}
+
+
 
   ngOnInit(): void {
   this.loadRecentCharts();
+  this.loadDatasets();
+  }
 
 
+
+
+
+
+
+
+loadDatasets(): void {
   this.chatbotService.getDatasets().subscribe({
-  next: (response: any) => {
-    const result = Array.isArray(response)
-      ? response
-      : response?.value ?? [];
+    next: (response: any) => {
+      const result = Array.isArray(response)
+        ? response
+        : response?.value ?? [];
 
-    this.datasets = result
-      .slice()
-      .sort((a: DatasetInfo, b: DatasetInfo) =>
-        Number(b.id) - Number(a.id)
+      this.datasets = result
+        .slice()
+        .sort((a: DatasetInfo, b: DatasetInfo) =>
+          Number(b.id) - Number(a.id)
+        );
+
+      // Keep the current selection if it still exists.
+      const selectedExists = this.datasets.some(
+        dataset => Number(dataset.id) === Number(this.datasetId)
       );
 
-    if (this.datasets.length > 0) {
-      this.datasetId = Number(this.datasets[0].id);
-    } else {
-      this.datasetId = null;
-    }
+      if (!selectedExists) {
+        this.datasetId = this.datasets.length > 0
+          ? Number(this.datasets[0].id)
+          : null;
+      }
 
-    this.updateDatasetName();
-    this.cdr.detectChanges();
-  },
-  error: (error) => {
-    console.error('Unable to load dataset names:', error);
-  }
-});
+      this.updateDatasetName();
+      this.cdr.detectChanges();
+    },
+    error: (error) => {
+      console.error('Unable to refresh dataset names:', error);
+    }
+  });
+}
+
+
+
+
+
+
+
+  
+
+
+//   this.chatbotService.getDatasets().subscribe({
+//   next: (response: any) => {
+//     const result = Array.isArray(response)
+//       ? response
+//       : response?.value ?? [];
+
+//     this.datasets = result
+//       .slice()
+//       .sort((a: DatasetInfo, b: DatasetInfo) =>
+//         Number(b.id) - Number(a.id)
+//       );
+
+//     if (this.datasets.length > 0) {
+//       this.datasetId = Number(this.datasets[0].id);
+//     } else {
+//       this.datasetId = null;
+//     }
+
+//     this.updateDatasetName();
+//     this.cdr.detectChanges();
+//   },
+//   error: (error) => {
+//     console.error('Unable to load dataset names:', error);
+//   }
+// });
+
+
 
 //   this.chatbotService.getDatasets().subscribe({
 //   next: (response: any) => {
@@ -135,8 +211,7 @@ export class Chatbot implements OnInit {
 //   }
 // });
 
-
-}
+// }
 
 updateDatasetName(): void {
   const selected = this.datasets.find(
