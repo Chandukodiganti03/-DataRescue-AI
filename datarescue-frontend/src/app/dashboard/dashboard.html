@@ -284,14 +284,25 @@
         *ngIf="!loading && datasets.length > 0">
 
 
-        <article
+        <!-- <article
           class="dataset-row"
-          *ngFor="let dataset of datasets">
+          *ngFor="let dataset of datasets"> -->
+
+          <article
+          class="dataset-row"
+          *ngFor="let dataset of datasets; let i = index">
 
 
           <!-- FILE -->
 
           <div class="dataset-file">
+
+
+            <span class="dataset-number">
+            Dataset {{ i + 1 }}
+            </span>
+
+
 
             <div class="file-icon">
               XLS

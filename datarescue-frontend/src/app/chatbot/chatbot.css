@@ -518,3 +518,59 @@
   font-size: 11px;
   font-weight: 600;
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* Minimal Dataset Selector */
+
+.dataset-selector {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 14px;
+  padding: 0;
+}
+
+.dataset-selector label {
+  flex-shrink: 0;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.dataset-selector select {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 12px;
+  outline: none;
+  cursor: pointer;
+}
+
+.dataset-selector select:focus {
+  border-color: #3b82f6;
+}
+
+.dataset-selector select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

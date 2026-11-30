@@ -53,10 +53,21 @@ export class Dashboard implements OnInit {
             response
           );
 
+          // this.datasets = response
+          // .slice()
+          // .sort((a, b) => b.id - a.id)
+          // .slice(0, 5);
+
           this.datasets = response
-          .slice()
-          .sort((a, b) => b.id - a.id)
-          .slice(0, 5);
+  .slice()
+  .sort((a, b) => b.id - a.id)
+  .slice(0, 5)
+  .map((dataset, index) => ({
+    ...dataset,
+    displayNumber: index + 1
+  }));
+
+  
 
           this.loading = false;
 

@@ -53,7 +53,7 @@
     </button>
   </header>
 
-<div class="dataset-selector">
+<!-- <div class="dataset-selector">
   <label for="datasetId">Dataset ID</label>
 
   <input
@@ -67,12 +67,68 @@
   <h3 class="selected-dataset" *ngIf="datasetName">
     {{ datasetName }}
   </h3>
+</div> -->
+
+
+
+
+<!-- <div class="dataset-selector">
+  <label for="datasetId">Select Dataset</label>
+
+  <select
+    id="datasetId"
+    name="datasetId"
+    [(ngModel)]="datasetId"
+    (ngModelChange)="updateDatasetName()"
+    [disabled]="isLoading">
+
+    <option
+      *ngFor="let dataset of datasets; let i = index"
+      [ngValue]="dataset.id">
+
+      Dataset {{ i + 1 }} - {{ dataset.fileName }}
+
+    </option>
+
+  </select>
+
+  <h3 class="selected-dataset" *ngIf="datasetName">
+    {{ datasetName }}
+  </h3>
+</div> -->
+
+
+
+
+
+
+
+<div class="dataset-selector">
+
+  <label for="datasetId">Dataset</label>
+
+  <select
+    id="datasetId"
+    name="datasetId"
+    [(ngModel)]="datasetId"
+    (ngModelChange)="updateDatasetName()"
+    [disabled]="isLoading">
+
+    <option
+      *ngFor="let dataset of datasets; let i = index"
+      [ngValue]="dataset.id">
+      Dataset {{ i + 1 }} - {{ dataset.fileName || dataset.filename || dataset.name }}
+    </option>
+
+  </select>
+
 </div>
 
 
 
-<!-- CHATBOT CHARTS -->
-<!-- 
+
+
+
 <section class="chat-charts" *ngIf="showCharts">
 
   <div class="charts-heading">
@@ -182,8 +238,7 @@
   </div>
 
 </section>
- -->
-
+ -
 
 
 

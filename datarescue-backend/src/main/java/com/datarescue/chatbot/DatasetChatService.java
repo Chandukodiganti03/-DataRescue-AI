@@ -150,17 +150,6 @@ public class DatasetChatService {
         try (Client client = Client.builder().apiKey(apiKey).build()) {
 
 
-
-
-
-
-
-
-
-
-
-
-
             GenerateContentConfig config = GenerateContentConfig.builder()
                 .maxOutputTokens(4096)
                 .candidateCount(1)
@@ -171,40 +160,6 @@ public class DatasetChatService {
                         prompt,
                         config
                 );
-
-
-
-
-
-
-
-
-
-
-        //    GenerateContentResponse response = client.models.generateContent(
-        //             "gemini-3.5-flash-lite",
-        //             prompt,
-        //             null
-        //     );
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
             System.out.println("[CHAT] Gemini responded in "
                     + (System.currentTimeMillis() - startTime) + " ms");
@@ -312,6 +267,10 @@ public class DatasetChatService {
                         : header);
             }
 
+            StringBuilder rowLevelData = new StringBuilder();
+            int includedRows = 0;
+
+
             int dataRows = 0;
             int summaryRows = 0;
             int missingCells = 0;
@@ -357,6 +316,38 @@ public class DatasetChatService {
                 }
 
                 dataRows++;
+
+
+                // Include actual Excel records so Gemini can answer row-level questions.
+if (includedRows < 100 && rowLevelData.length() < 30000) {
+
+    rowLevelData.append("Record ")
+            .append(dataRows)
+            .append(": ");
+
+    for (int col = 0; col < columnCount; col++) {
+
+        String value = getCellValue(
+                row.getCell(col),
+                formatter,
+                evaluator
+        ).trim();
+
+        if (!value.isEmpty()) {
+            rowLevelData.append(headers.get(col))
+                    .append("=")
+                    .append(value.replace("\n", " ")
+                                 .replace("\r", " "))
+                    .append(" | ");
+        }
+    }
+
+    rowLevelData.append('\n');
+    includedRows++;
+}
+
+
+
 
                 for (int col = 0; col < columnCount; col++) {
                     Cell cell = row.getCell(col);
@@ -409,6 +400,16 @@ public class DatasetChatService {
                     }
                 }
             }
+
+
+
+            report.append("\nACTUAL ROW-LEVEL DATA:\n");
+report.append("The following are actual records read from the worksheet:\n");
+report.append(rowLevelData);
+report.append("\nRecords included in AI context: ")
+        .append(includedRows)
+        .append('\n');
+
 
             report.append("Data rows, excluding detected summary rows: ")
                     .append(dataRows).append('\n');

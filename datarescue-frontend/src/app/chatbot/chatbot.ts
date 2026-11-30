@@ -52,7 +52,8 @@ export class Chatbot implements OnInit {
   @ViewChild('messageContainer')
   messageContainer?: ElementRef<HTMLDivElement>;
 
-  datasetId: number | null = 12;
+  // datasetId: number | null = 12;
+  datasetId: number | null = null;
   question = '';
   isOpen = false;
   isLoading = false;
@@ -85,23 +86,56 @@ export class Chatbot implements OnInit {
   }
 
   ngOnInit(): void {
-
-
-
-    this.loadRecentCharts();
-
+  this.loadRecentCharts();
 
 
   this.chatbotService.getDatasets().subscribe({
-    next: (datasets) => {
-      this.datasets = Array.isArray(datasets) ? datasets : [];
-      this.updateDatasetName();
-      this.cdr.detectChanges();
-    },
-    error: (error) => {
-      console.error('Unable to load dataset names:', error);
+  next: (response: any) => {
+    const result = Array.isArray(response)
+      ? response
+      : response?.value ?? [];
+
+    this.datasets = result
+      .slice()
+      .sort((a: DatasetInfo, b: DatasetInfo) =>
+        Number(b.id) - Number(a.id)
+      );
+
+    if (this.datasets.length > 0) {
+      this.datasetId = Number(this.datasets[0].id);
+    } else {
+      this.datasetId = null;
     }
-  });
+
+    this.updateDatasetName();
+    this.cdr.detectChanges();
+  },
+  error: (error) => {
+    console.error('Unable to load dataset names:', error);
+  }
+});
+
+//   this.chatbotService.getDatasets().subscribe({
+//   next: (response: any) => {
+//     const result = Array.isArray(response)
+//       ? response
+//       : response?.value ?? [];
+
+//     this.datasets = result;
+
+//     if (this.datasets.length > 0) {
+//       this.datasetId = Number(this.datasets[0].id);
+//     }
+
+//     this.updateDatasetName();
+//     this.cdr.detectChanges();
+//   },
+//   error: (error) => {
+//     console.error('Unable to load dataset names:', error);
+//   }
+// });
+
+
 }
 
 updateDatasetName(): void {
@@ -120,7 +154,8 @@ updateDatasetName(): void {
     if (!message || this.isLoading) return;
 
     if (this.datasetId === null || this.datasetId <= 0) {
-      this.errorMessage = 'Enter a valid dataset ID.';
+      // this.errorMessage = 'Enter a valid dataset ID.';
+      this.errorMessage = 'Please select a dataset.';
       return;
     }
 
@@ -330,12 +365,6 @@ returnToDatasetChat(): void {
   this.errorMessage = '';
   this.cdr.detectChanges();
 }
-
-
-
-
-
-
 
 openChartCreator(): void {
   this.showCharts = true;
