@@ -390,7 +390,7 @@
 
       <!-- FUTURE ACTIONS -->
 
-      <section class="actions-section">
+      <!-- <section class="actions-section">
 
         <button
           type="button"
@@ -412,6 +412,57 @@
         </button>
 
       </section>
+    -->
+
+
+<!-- DATASET ACTIONS -->
+
+<section class="actions-section">
+
+  <button
+    *ngIf="!dataset.cleaned"
+    type="button"
+    class="primary-button"
+    (click)="cleanDataset()"
+    [disabled]="loading">
+
+    {{ loading ? 'Cleaning Dataset...' : 'Clean Dataset' }}
+
+  </button>
+
+  <button
+    type="button"
+    class="secondary-button"
+    (click)="previewDataset()">
+
+    Preview Data
+
+  </button>
+
+  <ng-container *ngIf="dataset.cleaned">
+
+    <button
+      type="button"
+      class="primary-button"
+      (click)="downloadCleanedDataset()">
+
+      Download Cleaned File
+
+    </button>
+
+    <button
+      type="button"
+      class="secondary-button"
+      (click)="viewCleaningReport()">
+
+      View Cleaning Report
+
+    </button>
+
+  </ng-container>
+
+</section>
+
 
     </ng-container>
 
@@ -419,4 +470,4 @@
 
 </div>
 
-
+ 

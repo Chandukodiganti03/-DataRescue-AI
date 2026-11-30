@@ -29,43 +29,116 @@ public class CleaningController {
         this.datasetRepository = datasetRepository;
     }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<?> cleanDataset(@PathVariable Long id) {
-        try {
-            DatasetCleaningService.CleaningResult result =
-                    cleaningService.cleanDataset(id);
 
-            String originalName = result.getFileName();
-            String cleanedName = "cleaned_dataset.xlsx";
 
-            if (originalName != null &&
-                    originalName.toLowerCase().endsWith(".xlsx")) {
-                cleanedName = originalName.substring(
-                        0, originalName.length() - 5
-                ) + "_cleaned.xlsx";
-            }
 
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.parseMediaType(
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            ));
-            headers.setContentDisposition(
-                    ContentDisposition.attachment()
-                            .filename(cleanedName)
-                            .build()
-            );
 
-            return ResponseEntity.ok()
-                    .headers(headers)
-                    .body(result.getCleanedFile());
+        
 
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-        } catch (Exception e) {
-            return ResponseEntity.internalServerError()
-                    .body("Failed to clean dataset: " + e.getMessage());
+
+@PostMapping("/{id}")
+public ResponseEntity<?> cleanDataset(@PathVariable Long id) {
+    try {
+        Dataset dataset = datasetRepository.findById(id)
+                .orElseThrow(() ->
+                        new RuntimeException("Dataset not found with id: " + id));
+
+        DatasetCleaningService.CleaningResult result =
+                cleaningService.cleanDataset(id);
+
+        String originalName = result.getFileName();
+        String cleanedName = "cleaned_dataset.xlsx";
+
+        if (originalName != null &&
+                originalName.toLowerCase().endsWith(".xlsx")) {
+            cleanedName = originalName.substring(
+                    0, originalName.length() - 5
+            ) + "_cleaned.xlsx";
         }
+
+        // Save cleaned Excel file in MySQL
+        dataset.setCleanedFileData(result.getCleanedFile());
+        dataset.setCleanedFileName(cleanedName);
+        dataset.setCleaned(true);
+        dataset.setCleanedAt(java.time.LocalDateTime.now());
+
+        // Save cleaning report metrics
+        dataset.setOriginalRows(result.getOriginalRows());
+        dataset.setCleanedRows(result.getCleanedRows());
+        dataset.setOriginalColumns(result.getOriginalColumns());
+        dataset.setCleanedColumns(result.getCleanedColumns());
+        dataset.setRemovedColumns(result.getRemovedColumns());
+        dataset.setRepeatedHeaderRows(result.getRepeatedHeaderRows());
+        dataset.setCleanedDuplicateRows(result.getDuplicateRows());
+        dataset.setOriginalQualityScore(result.getOriginalQualityScore());
+        dataset.setCleanedQualityScore(result.getCleanedQualityScore());
+        dataset.setQualityImprovement(result.getQualityImprovement());
+
+        datasetRepository.save(dataset);
+
+        return ResponseEntity.ok("Dataset cleaned and saved successfully.");
+
+    } catch (RuntimeException e) {
+        return ResponseEntity.badRequest().body(e.getMessage());
+    } catch (Exception e) {
+        return ResponseEntity.internalServerError()
+                .body("Failed to clean dataset: " + e.getMessage());
     }
+}
+
+
+
+
+
+
+
+
+
+@GetMapping("/{id}")
+public ResponseEntity<?> downloadCleanedDataset(@PathVariable Long id) {
+    try {
+        Dataset dataset = datasetRepository.findById(id)
+                .orElseThrow(() ->
+                        new RuntimeException("Dataset not found with id: " + id));
+
+        byte[] cleanedFile = dataset.getCleanedFileData();
+
+        if (!dataset.isCleaned() || cleanedFile == null || cleanedFile.length == 0) {
+            return ResponseEntity.status(409)
+                    .body("This dataset has not been cleaned yet.");
+        }
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.parseMediaType(
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        ));
+        headers.setContentDisposition(
+                ContentDisposition.attachment()
+                        .filename(dataset.getCleanedFileName())
+                        .build()
+        );
+
+        return ResponseEntity.ok()
+                .headers(headers)
+                .body(cleanedFile);
+
+    } catch (RuntimeException e) {
+        return ResponseEntity.badRequest().body(e.getMessage());
+    } catch (Exception e) {
+        return ResponseEntity.internalServerError()
+                .body("Failed to download cleaned dataset: " + e.getMessage());
+    }
+}
+
+
+
+
+
+
+
+
+
+
 
     @GetMapping("/{id}/report")
     public ResponseEntity<?> getCleaningReport(@PathVariable Long id) {
@@ -74,8 +147,43 @@ public class CleaningController {
                     .orElseThrow(() ->
                             new RuntimeException("Dataset not found with id: " + id));
 
-            DatasetCleaningService.CleaningResult result =
-                    cleaningService.cleanDataset(id);
+            //DatasetCleaningService.CleaningResult result =
+                    //cleaningService.cleanDataset(id);
+
+
+
+
+
+if (!dataset.isCleaned() || dataset.getCleanedFileData() == null) {
+    return ResponseEntity.status(409)
+            .body("Please clean this dataset before viewing its report.");
+}
+
+DatasetCleaningService.CleaningResult result =
+        new DatasetCleaningService.CleaningResult(
+                dataset.getFileName(),
+                dataset.getCleanedFileData(),
+                dataset.getOriginalRows(),
+                dataset.getCleanedRows(),
+                dataset.getOriginalColumns(),
+                dataset.getCleanedColumns(),
+                dataset.getRemovedColumns(),
+                dataset.getRepeatedHeaderRows(),
+                dataset.getCleanedDuplicateRows(),
+                dataset.getOriginalQualityScore(),
+                dataset.getCleanedQualityScore(),
+                dataset.getQualityImprovement()
+        );
+
+
+
+
+
+
+
+
+
+
 
             QualityAnalysis analysis = analyzeOriginalFile(dataset);
 

@@ -13,6 +13,7 @@ export interface Dataset {
   missingValues: number;
   duplicateRows: number;
   qualityScore: number;
+  cleaned: boolean;
   uploadedAt: string;
 }
 
@@ -93,12 +94,23 @@ export class DatasetService {
     );
   }
 
-  cleanDataset(id: number): Observable<Blob> {
-    return this.http.get(
-      `${this.apiUrl}/clean/${id}`,
-      { responseType: 'blob' }
-    );
-  }
+  // cleanDataset(id: number): Observable<Blob> {
+  //   return this.http.get(
+  //     `${this.apiUrl}/clean/${id}`,
+  //     { responseType: 'blob' }
+  //   );
+  // }
+
+
+  cleanDataset(id: number): Observable<string> {
+  return this.http.post(
+    `${this.apiUrl}/clean/${id}`,
+    null,
+    { responseType: 'text' }
+  );
+}
+
+
 
   downloadCleanedDataset(id: number): Observable<Blob> {
     return this.http.get(
