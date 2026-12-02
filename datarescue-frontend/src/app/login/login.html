@@ -1,0 +1,38 @@
+
+<div class="auth-container">
+  <div class="auth-card">
+    <h1>DataRescue AI</h1>
+    <p class="subtitle">Sign in to your account</p>
+
+    <form (ngSubmit)="onLogin()">
+      <label>Email Address</label>
+      <input
+        type="email"
+        name="email"
+        [(ngModel)]="email"
+        placeholder="Enter your email"
+        required
+      />
+
+      <label>Password</label>
+      <input
+        type="password"
+        name="password"
+        [(ngModel)]="password"
+        placeholder="Enter your password"
+        required
+      />
+
+      <p class="error" *ngIf="errorMessage">{{ errorMessage }}</p>
+
+      <button type="submit" [disabled]="loading">
+        {{ loading ? 'Signing in...' : 'Login' }}
+      </button>
+    </form>
+
+    <p class="register-link">
+      Don't have an account?
+      <a routerLink="/register">Create account</a>
+    </p>
+  </div>
+</div>

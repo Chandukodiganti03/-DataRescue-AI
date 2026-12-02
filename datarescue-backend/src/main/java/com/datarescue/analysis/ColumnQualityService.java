@@ -1,8 +1,13 @@
+
 package com.datarescue.analysis;
 
 import com.datarescue.entity.Dataset;
+import com.datarescue.entity.User;
 import com.datarescue.repository.DatasetRepository;
+import com.datarescue.service.DatasetAccessService;
+
 import org.apache.poi.ss.usermodel.*;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 
 import java.io.ByteArrayInputStream;
@@ -13,16 +18,22 @@ import java.util.List;
 public class ColumnQualityService {
 
     private final DatasetRepository datasetRepository;
+    private final DatasetAccessService datasetAccessService;
 
-    public ColumnQualityService(DatasetRepository datasetRepository) {
+    public ColumnQualityService(
+            DatasetRepository datasetRepository,
+            DatasetAccessService datasetAccessService) {
         this.datasetRepository = datasetRepository;
+        this.datasetAccessService = datasetAccessService;
     }
 
-    public List<ColumnQualityResult> analyzeColumns(Long datasetId) {
+    public List<ColumnQualityResult> analyzeColumns(
+            Long datasetId, Jwt jwt) {
 
-        Dataset dataset = datasetRepository.findById(datasetId)
-                .orElseThrow(() ->
-                        new RuntimeException("Dataset not found"));
+        User user = datasetAccessService.getCurrentUser(jwt);
+
+        Dataset dataset =
+                datasetAccessService.getAccessibleDataset(datasetId, user);
 
         if (dataset.getFileData() == null ||
                 dataset.getFileData().length == 0) {
@@ -47,48 +58,37 @@ public class ColumnQualityService {
                         "Unable to detect dataset header");
             }
 
-            Row headerRow =
-                    sheet.getRow(headerRowIndex);
+            Row headerRow = sheet.getRow(headerRowIndex);
+            int columnCount = getActualColumnCount(headerRow);
 
-            int columnCount =
-                    getActualColumnCount(headerRow);
-
-            List<ColumnQualityResult> results =
-                    new ArrayList<>();
+            List<ColumnQualityResult> results = new ArrayList<>();
 
             for (int columnIndex = 0;
                  columnIndex < columnCount;
                  columnIndex++) {
 
                 String columnName =
-                        getCellValue(
-                                headerRow.getCell(columnIndex))
-                                .trim();
+                        getCellValue(headerRow.getCell(columnIndex)).trim();
 
                 if (columnName.isEmpty()) {
-                    columnName =
-                            "Column " + (columnIndex + 1);
+                    columnName = "Column " + (columnIndex + 1);
                 }
 
                 int totalValues = 0;
                 int missingValues = 0;
 
-                for (int rowIndex =
-                             headerRowIndex + 1;
+                for (int rowIndex = headerRowIndex + 1;
                      rowIndex <= sheet.getLastRowNum();
                      rowIndex++) {
 
-                    Row row =
-                            sheet.getRow(rowIndex);
+                    Row row = sheet.getRow(rowIndex);
 
                     if (row == null) {
                         continue;
                     }
 
                     boolean completelyEmptyRow =
-                            isCompletelyEmptyRow(
-                                    row,
-                                    columnCount);
+                            isCompletelyEmptyRow(row, columnCount);
 
                     if (completelyEmptyRow) {
                         continue;
@@ -96,11 +96,8 @@ public class ColumnQualityService {
 
                     totalValues++;
 
-                    Cell cell =
-                            row.getCell(columnIndex);
-
                     String value =
-                            getCellValue(cell).trim();
+                            getCellValue(row.getCell(columnIndex)).trim();
 
                     if (value.isEmpty()) {
                         missingValues++;
@@ -110,17 +107,13 @@ public class ColumnQualityService {
                 double qualityScore = 100.0;
 
                 if (totalValues > 0) {
-
                     double missingPercentage =
-                            ((double) missingValues
-                                    / totalValues) * 100.0;
+                            ((double) missingValues / totalValues) * 100.0;
 
-                    qualityScore =
-                            100.0 - missingPercentage;
+                    qualityScore = 100.0 - missingPercentage;
                 }
 
-                String status =
-                        determineStatus(qualityScore);
+                String status = determineStatus(qualityScore);
 
                 results.add(
                         new ColumnQualityResult(
@@ -136,95 +129,55 @@ public class ColumnQualityService {
             return results;
 
         } catch (Exception exception) {
-
             throw new RuntimeException(
                     "Unable to analyze column quality",
                     exception);
         }
     }
 
-
     private String determineStatus(double score) {
-
-        if (score >= 95.0) {
-            return "Excellent";
-        }
-
-        if (score >= 80.0) {
-            return "Good";
-        }
-
-        if (score >= 60.0) {
-            return "Needs Improvement";
-        }
-
+        if (score >= 95.0) return "Excellent";
+        if (score >= 80.0) return "Good";
+        if (score >= 60.0) return "Needs Improvement";
         return "Poor";
     }
 
-
     private double round(double value) {
-
         return Math.round(value * 100.0) / 100.0;
     }
 
-
     private int findHeaderRow(Sheet sheet) {
-
         int bestHeaderRow = -1;
-        double bestScore =
-                Double.NEGATIVE_INFINITY;
+        double bestScore = Double.NEGATIVE_INFINITY;
 
-        int lastRow =
-                sheet.getLastRowNum();
+        int lastRow = sheet.getLastRowNum();
 
-        for (int rowIndex = 0;
-             rowIndex <= lastRow;
-             rowIndex++) {
+        for (int rowIndex = 0; rowIndex <= lastRow; rowIndex++) {
+            Row row = sheet.getRow(rowIndex);
 
-            Row row =
-                    sheet.getRow(rowIndex);
-
-            if (row == null) {
-                continue;
-            }
+            if (row == null) continue;
 
             int nonEmptyCells = 0;
             int textCells = 0;
             int numericCells = 0;
 
             for (Cell cell : row) {
+                String value = getCellValue(cell).trim();
 
-                String value =
-                        getCellValue(cell).trim();
-
-                if (value.isEmpty()) {
-                    continue;
-                }
+                if (value.isEmpty()) continue;
 
                 nonEmptyCells++;
 
-                if (cell.getCellType()
-                        == CellType.STRING) {
-
+                if (cell.getCellType() == CellType.STRING) {
                     textCells++;
-
-                } else if (
-                        cell.getCellType()
-                                == CellType.NUMERIC) {
-
+                } else if (cell.getCellType() == CellType.NUMERIC) {
                     numericCells++;
                 }
             }
 
-            if (nonEmptyCells < 3 ||
-                    textCells < 3) {
+            if (nonEmptyCells < 3 || textCells < 3) continue;
 
-                continue;
-            }
-
-            double textRatio =
-                    (double) textCells
-                            / nonEmptyCells;
+            double textRatio = (double) textCells / nonEmptyCells;
 
             double score =
                     (nonEmptyCells * 2.0)
@@ -235,33 +188,20 @@ public class ColumnQualityService {
             score -= rowIndex * 0.75;
 
             if (score > bestScore) {
-
                 bestScore = score;
                 bestHeaderRow = rowIndex;
             }
         }
 
-        if (bestHeaderRow != -1) {
-            return bestHeaderRow;
-        }
+        if (bestHeaderRow != -1) return bestHeaderRow;
 
-        for (int rowIndex = 0;
-             rowIndex <= lastRow;
-             rowIndex++) {
+        for (int rowIndex = 0; rowIndex <= lastRow; rowIndex++) {
+            Row row = sheet.getRow(rowIndex);
 
-            Row row =
-                    sheet.getRow(rowIndex);
-
-            if (row == null) {
-                continue;
-            }
+            if (row == null) continue;
 
             for (Cell cell : row) {
-
-                if (!getCellValue(cell)
-                        .trim()
-                        .isEmpty()) {
-
+                if (!getCellValue(cell).trim().isEmpty()) {
                     return rowIndex;
                 }
             }
@@ -270,35 +210,24 @@ public class ColumnQualityService {
         return -1;
     }
 
-
     private int getActualColumnCount(Row row) {
+        if (row == null) return 0;
 
-        if (row == null) {
-            return 0;
-        }
-
-        short lastCell =
-                row.getLastCellNum();
+        short lastCell = row.getLastCellNum();
 
         return Math.max(lastCell, 0);
     }
 
-
     private boolean isCompletelyEmptyRow(
-            Row row,
-            int columnCount) {
+            Row row, int columnCount) {
 
         for (int columnIndex = 0;
              columnIndex < columnCount;
              columnIndex++) {
 
-            Cell cell =
-                    row.getCell(columnIndex);
+            Cell cell = row.getCell(columnIndex);
 
-            if (!getCellValue(cell)
-                    .trim()
-                    .isEmpty()) {
-
+            if (!getCellValue(cell).trim().isEmpty()) {
                 return false;
             }
         }
@@ -306,15 +235,10 @@ public class ColumnQualityService {
         return true;
     }
 
-
     private String getCellValue(Cell cell) {
+        if (cell == null) return "";
 
-        if (cell == null) {
-            return "";
-        }
-
-        DataFormatter formatter =
-                new DataFormatter();
+        DataFormatter formatter = new DataFormatter();
 
         return formatter.formatCellValue(cell);
     }

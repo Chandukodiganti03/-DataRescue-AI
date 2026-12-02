@@ -3,6 +3,9 @@ package com.datarescue.service;
 import com.datarescue.entity.Dataset;
 import com.datarescue.repository.DatasetRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
 
 import java.util.List;
 
@@ -16,19 +19,23 @@ public class DatasetService {
     }
 
     public List<Dataset> getAllDatasets() {
-        return datasetRepository.findAll();
+        return datasetRepository.findAllByDeletedFalse();
     }
 
     public Dataset getDatasetById(Long id) {
-        return datasetRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Dataset not found with id: " + id));
+        return datasetRepository.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Dataset not found"));
     }
 
     public Dataset saveDataset(Dataset dataset) {
         return datasetRepository.save(dataset);
     }
 
+    @Transactional
     public void deleteDataset(Long id) {
-        datasetRepository.deleteById(id);
+        Dataset dataset = getDatasetById(id);
+        dataset.setDeleted(true);
+        datasetRepository.save(dataset);
     }
 }

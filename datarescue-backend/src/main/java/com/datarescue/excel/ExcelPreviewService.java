@@ -12,24 +12,26 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import com.datarescue.entity.User;
+import com.datarescue.service.DatasetAccessService;
+
 @Service
 public class ExcelPreviewService {
 
     private final DatasetRepository datasetRepository;
+    private final DatasetAccessService datasetAccessService;
 
-    public ExcelPreviewService(DatasetRepository datasetRepository) {
-        this.datasetRepository = datasetRepository;
-    }
+    public ExcelPreviewService(
+        DatasetRepository datasetRepository,
+        DatasetAccessService datasetAccessService) {
+    this.datasetRepository = datasetRepository;
+    this.datasetAccessService = datasetAccessService;
+}
 
-    public PreviewResult previewDataset(Long id) throws IOException {
+   public PreviewResult previewDataset(Long id, User user) throws IOException {
 
-        Dataset dataset =
-                datasetRepository.findById(id)
-                        .orElseThrow(() ->
-                                new RuntimeException(
-                                        "Dataset not found with id: " + id
-                                )
-                        );
+
+        Dataset dataset = datasetAccessService.getAccessibleDataset(id, user);
 
         if (dataset.getFileData() == null ||
                 dataset.getFileData().length == 0) {
@@ -213,19 +215,11 @@ public class ExcelPreviewService {
                             + (textRatio * 5.0)
                             - (numericCells * 2.0);
 
-            /*
-             * Prefer headers near the beginning
-             * of the worksheet.
-             */
             double positionPenalty =
                     rowIndex * 0.75;
 
             score -= positionPenalty;
 
-            /*
-             * Give additional weight to common
-             * column-header words.
-             */
             for (String value : values) {
 
                 if (value.contains("date")
@@ -254,9 +248,6 @@ public class ExcelPreviewService {
             }
         }
 
-        /*
-         * Fallback to the first non-empty row.
-         */
         if (bestHeaderRow != -1) {
             return bestHeaderRow;
         }

@@ -14,6 +14,13 @@ import org.springframework.web.bind.annotation.*;
 import java.io.ByteArrayInputStream;
 import java.util.*;
 
+import org.springframework.web.server.ResponseStatusException;
+
+import com.datarescue.entity.User;
+import com.datarescue.service.DatasetAccessService;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+
 @RestController
 @RequestMapping("/api/clean")
 @CrossOrigin(origins = "${APP_CORS_ORIGIN:http://localhost:4200}")
@@ -21,30 +28,27 @@ public class CleaningController {
 
     private final DatasetCleaningService cleaningService;
     private final DatasetRepository datasetRepository;
+    private final DatasetAccessService datasetAccessService;
 
     public CleaningController(
             DatasetCleaningService cleaningService,
-            DatasetRepository datasetRepository) {
+            DatasetRepository datasetRepository,
+            DatasetAccessService datasetAccessService) {
         this.cleaningService = cleaningService;
         this.datasetRepository = datasetRepository;
+        this.datasetAccessService = datasetAccessService;
     }
-
-
-
-
-
-        
-
-
 @PostMapping("/{id}")
-public ResponseEntity<?> cleanDataset(@PathVariable Long id) {
+public ResponseEntity<?> cleanDataset(
+        @PathVariable Long id,
+        @AuthenticationPrincipal Jwt jwt) {
     try {
-        Dataset dataset = datasetRepository.findById(id)
-                .orElseThrow(() ->
-                        new RuntimeException("Dataset not found with id: " + id));
+        User user = datasetAccessService.getCurrentUser(jwt);
+
+        Dataset dataset = datasetAccessService.getAccessibleDataset(id, user);
 
         DatasetCleaningService.CleaningResult result =
-                cleaningService.cleanDataset(id);
+                cleaningService.cleanDataset(id, user);
 
         String originalName = result.getFileName();
         String cleanedName = "cleaned_dataset.xlsx";
@@ -78,7 +82,9 @@ public ResponseEntity<?> cleanDataset(@PathVariable Long id) {
 
         return ResponseEntity.ok("Dataset cleaned and saved successfully.");
 
-    } catch (RuntimeException e) {
+    } catch (ResponseStatusException e) {
+    throw e;
+} catch (RuntimeException e) {
         return ResponseEntity.badRequest().body(e.getMessage());
     } catch (Exception e) {
         return ResponseEntity.internalServerError()
@@ -86,20 +92,14 @@ public ResponseEntity<?> cleanDataset(@PathVariable Long id) {
     }
 }
 
-
-
-
-
-
-
-
-
 @GetMapping("/{id}")
-public ResponseEntity<?> downloadCleanedDataset(@PathVariable Long id) {
+public ResponseEntity<?> downloadCleanedDataset(
+        @PathVariable Long id,
+        @AuthenticationPrincipal Jwt jwt) {
     try {
-        Dataset dataset = datasetRepository.findById(id)
-                .orElseThrow(() ->
-                        new RuntimeException("Dataset not found with id: " + id));
+        User user = datasetAccessService.getCurrentUser(jwt);
+
+        Dataset dataset = datasetAccessService.getAccessibleDataset(id, user);
 
         byte[] cleanedFile = dataset.getCleanedFileData();
 
@@ -131,27 +131,14 @@ public ResponseEntity<?> downloadCleanedDataset(@PathVariable Long id) {
 }
 
 
-
-
-
-
-
-
-
-
-
-    @GetMapping("/{id}/report")
-    public ResponseEntity<?> getCleaningReport(@PathVariable Long id) {
+   @GetMapping("/{id}/report")
+public ResponseEntity<?> getCleaningReport(
+        @PathVariable Long id,
+        @AuthenticationPrincipal Jwt jwt) {
         try {
-            Dataset dataset = datasetRepository.findById(id)
-                    .orElseThrow(() ->
-                            new RuntimeException("Dataset not found with id: " + id));
+            User user = datasetAccessService.getCurrentUser(jwt);
 
-            //DatasetCleaningService.CleaningResult result =
-                    //cleaningService.cleanDataset(id);
-
-
-
+            Dataset dataset = datasetAccessService.getAccessibleDataset(id, user);
 
 
 if (!dataset.isCleaned() || dataset.getCleanedFileData() == null) {

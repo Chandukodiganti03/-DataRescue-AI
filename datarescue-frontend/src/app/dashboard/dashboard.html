@@ -283,16 +283,9 @@
         class="dataset-list"
         *ngIf="!loading && datasets.length > 0">
 
-
-        <!-- <article
-          class="dataset-row"
-          *ngFor="let dataset of datasets"> -->
-
           <article
           class="dataset-row"
           *ngFor="let dataset of datasets; let i = index">
-
-
           <!-- FILE -->
 
           <div class="dataset-file">
@@ -301,8 +294,6 @@
             <span class="dataset-number">
             Dataset {{ i + 1 }}
             </span>
-
-
 
             <div class="file-icon">
               XLS
@@ -449,6 +440,97 @@
       </div>
 
     </section>
+
+
+
+
+
+
+    <!-- ADMIN DELETED DATASETS -->
+
+    <section class="datasets-section deleted-section" *ngIf="isAdmin">
+
+      <div class="section-header">
+        <div>
+          <span class="eyebrow">ADMIN WORKSPACE</span>
+          <h2>Deleted Datasets</h2>
+          <p>Review deleted datasets and restore them when needed.</p>
+        </div>
+
+        <button
+          type="button"
+          class="secondary-button"
+          (click)="loadDeletedDatasets()">
+          Refresh
+        </button>
+      </div>
+
+      <div class="success-state" *ngIf="successMessage">
+        {{ successMessage }}
+      </div>
+
+      <div class="error-state" *ngIf="deletedErrorMessage">
+        {{ deletedErrorMessage }}
+      </div>
+
+      <div class="loading-state" *ngIf="deletedLoading">
+        <div class="loading-spinner"></div>
+        <span>Loading deleted datasets...</span>
+      </div>
+
+      <div
+        class="dataset-list"
+        *ngIf="!deletedLoading && deletedDatasets.length > 0">
+
+        <article
+          class="dataset-row"
+          *ngFor="let dataset of deletedDatasets">
+
+          <div class="dataset-file">
+            <div class="file-icon">XLS</div>
+
+            <div>
+              <h3>{{ dataset.fileName }}</h3>
+              <p>
+                Deleted dataset
+                <span>•</span>
+                {{ dataset.totalRows }} rows
+                <span>•</span>
+                {{ dataset.totalColumns }} columns
+              </p>
+            </div>
+          </div>
+
+          <div class="dataset-action">
+            <button
+              type="button"
+              class="restore-button"
+              [disabled]="restoringId === dataset.id"
+              (click)="restoreDataset(dataset.id)">
+
+              {{ restoringId === dataset.id ? 'Restoring...' : 'Restore' }}
+
+            </button>
+          </div>
+
+        </article>
+
+      </div>
+
+      <div
+        class="empty-state"
+        *ngIf="!deletedLoading && deletedDatasets.length === 0 && !deletedErrorMessage">
+
+        <h3>No deleted datasets</h3>
+        <p>Deleted datasets will appear here for restoration.</p>
+
+      </div>
+
+    </section>
+
+
+
+
 
 
   </main>

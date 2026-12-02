@@ -1,11 +1,13 @@
-
 package com.datarescue.chatbot;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
@@ -24,11 +26,13 @@ public class ChatbotController {
     @PostMapping("/dataset/{id}")
     public ResponseEntity<ChatResponse> chatWithDataset(
             @PathVariable Long id,
-            @Valid @RequestBody ChatRequest request) throws IOException {
+            @Valid @RequestBody ChatRequest request,
+            @AuthenticationPrincipal Jwt jwt) throws IOException {
 
         String answer = datasetChatService.askAboutDataset(
                 id,
-                request.message().trim()
+                request.message().trim(),
+                jwt
         );
 
         return ResponseEntity.ok(new ChatResponse(answer));
@@ -62,4 +66,3 @@ public class ChatbotController {
     public record ErrorResponse(String error) {
     }
 }
-

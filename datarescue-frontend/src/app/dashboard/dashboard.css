@@ -934,3 +934,54 @@
   }
 
 }
+
+
+/* =========================
+   ADMIN DELETED DATASETS
+========================= */
+
+.deleted-section {
+  padding-top: 10px;
+}
+
+.deleted-section .dataset-row {
+  grid-template-columns: minmax(280px, 1fr) auto;
+}
+
+.restore-button {
+  padding: 9px 15px;
+  border: 1px solid #d5e5dc;
+  border-radius: 7px;
+  background: #f3faf6;
+  color: #28734b;
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.restore-button:hover:not(:disabled) {
+  background: #e6f5ec;
+  border-color: #a9d2b9;
+}
+
+.restore-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.success-state {
+  margin-bottom: 12px;
+  padding: 14px 18px;
+  border: 1px solid #d5e5dc;
+  border-radius: 10px;
+  background: #f3faf6;
+  color: #28734b;
+  font-size: 12px;
+}
+
+@media (max-width: 760px) {
+  .deleted-section .dataset-row {
+    grid-template-columns: 1fr;
+  }
+}

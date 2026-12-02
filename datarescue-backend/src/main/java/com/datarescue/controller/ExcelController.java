@@ -1,15 +1,21 @@
+
 package com.datarescue.controller;
 
 import com.datarescue.entity.Dataset;
+import com.datarescue.entity.User;
 import com.datarescue.excel.ExcelReaderService;
+import com.datarescue.excel.ExcelPreviewService;
 import com.datarescue.repository.DatasetRepository;
+import com.datarescue.service.DatasetAccessService;
+
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
-import com.datarescue.excel.ExcelPreviewService;
 
 @RestController
 @RequestMapping("/api/excel")
@@ -17,24 +23,28 @@ import com.datarescue.excel.ExcelPreviewService;
 public class ExcelController {
 
     private final ExcelReaderService excelReaderService;
+    private final ExcelPreviewService excelPreviewService;
     private final DatasetRepository datasetRepository;
+    private final DatasetAccessService datasetAccessService;
 
-                public ExcelController(
-                        ExcelReaderService excelReaderService,
-                        ExcelPreviewService excelPreviewService,
-                        DatasetRepository datasetRepository) {
+    public ExcelController(
+            ExcelReaderService excelReaderService,
+            ExcelPreviewService excelPreviewService,
+            DatasetRepository datasetRepository,
+            DatasetAccessService datasetAccessService) {
 
-                this.excelReaderService = excelReaderService;
-                this.excelPreviewService = excelPreviewService;
-                this.datasetRepository = datasetRepository;
-                }
+        this.excelReaderService = excelReaderService;
+        this.excelPreviewService = excelPreviewService;
+        this.datasetRepository = datasetRepository;
+        this.datasetAccessService = datasetAccessService;
+    }
 
     @PostMapping("/analyze")
     public ResponseEntity<?> analyzeExcel(
-            @RequestParam("file") MultipartFile file) {
+            @RequestParam("file") MultipartFile file,
+            @AuthenticationPrincipal Jwt jwt) {
 
         try {
-
             if (file.isEmpty()) {
                 return ResponseEntity.badRequest()
                         .body("Please upload an Excel file.");
@@ -44,7 +54,7 @@ public class ExcelController {
 
             if (fileName == null ||
                     (!fileName.toLowerCase().endsWith(".xlsx")
-                            && !fileName.toLowerCase().endsWith(".xls"))) {
+                    && !fileName.toLowerCase().endsWith(".xls"))) {
 
                 return ResponseEntity.badRequest()
                         .body("Only Excel files (.xlsx or .xls) are supported.");
@@ -53,12 +63,14 @@ public class ExcelController {
             ExcelReaderService.ExcelAnalysisResult result =
                     excelReaderService.analyzeExcel(file);
 
-           double qualityScore = calculateQualityScore(
+            double qualityScore = calculateQualityScore(
                     result.getTotalRows(),
                     result.getTotalColumns(),
                     result.getMissingValues(),
                     result.getDuplicateRows()
             );
+
+            User user = datasetAccessService.getCurrentUser(jwt);
 
             Dataset dataset = new Dataset();
 
@@ -73,39 +85,44 @@ public class ExcelController {
             dataset.setQualityScore(qualityScore);
             dataset.setUploadedAt(LocalDateTime.now());
 
+            // Assign the dataset to the authenticated user.
+            dataset.setOwner(user);
+
             Dataset savedDataset = datasetRepository.save(dataset);
 
             return ResponseEntity.ok(savedDataset);
 
         } catch (IOException e) {
-
             return ResponseEntity.internalServerError()
                     .body("Failed to read Excel file: " + e.getMessage());
         }
     }
 
     @GetMapping("/preview/{id}")
-public ResponseEntity<?> previewExcel(
-        @PathVariable Long id) {
+    public ResponseEntity<?> previewExcel(
+            @PathVariable Long id,
+            @AuthenticationPrincipal Jwt jwt) {
 
-    try {
+        try {
+            User user = datasetAccessService.getCurrentUser(jwt);
 
-        ExcelPreviewService.PreviewResult result =
-                excelPreviewService.previewDataset(id);
+            // Verify ownership before previewing the dataset.
+            datasetAccessService.getAccessibleDataset(id, user);
 
-        return ResponseEntity.ok(result);
+            ExcelPreviewService.PreviewResult result =
+                    excelPreviewService.previewDataset(id, user);
 
-    } catch (RuntimeException e) {
+            return ResponseEntity.ok(result);
 
-        return ResponseEntity.badRequest()
-                .body(e.getMessage());
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest()
+                    .body(e.getMessage());
 
-    } catch (IOException e) {
-
-        return ResponseEntity.internalServerError()
-                .body("Failed to preview Excel file: " + e.getMessage());
+        } catch (IOException e) {
+            return ResponseEntity.internalServerError()
+                    .body("Failed to preview Excel file: " + e.getMessage());
+        }
     }
-}
 
     private double calculateQualityScore(
             int totalRows,
@@ -132,8 +149,4 @@ public ResponseEntity<?> previewExcel(
 
         return Math.max(0.0, Math.min(100.0, score));
     }
-
-    private final ExcelPreviewService excelPreviewService;
-
-
 }

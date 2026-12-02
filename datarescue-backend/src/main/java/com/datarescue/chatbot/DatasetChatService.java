@@ -20,21 +20,30 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import com.datarescue.entity.User;
+import com.datarescue.service.DatasetAccessService;
+import org.springframework.security.oauth2.jwt.Jwt;
+
 @Service
 public class DatasetChatService {
 
     private final DatasetRepository datasetRepository;
     private final DatasetCleaningService cleaningService;
+    private final DatasetAccessService datasetAccessService;
+
 
     public DatasetChatService(
-            DatasetRepository datasetRepository,
-            DatasetCleaningService cleaningService) {
-        this.datasetRepository = datasetRepository;
-        this.cleaningService = cleaningService;
-    }
+        DatasetRepository datasetRepository,
+        DatasetCleaningService cleaningService,
+        DatasetAccessService datasetAccessService) {
+    this.datasetRepository = datasetRepository;
+    this.cleaningService = cleaningService;
+    this.datasetAccessService = datasetAccessService;
+}
 
-    public String askAboutDataset(Long datasetId, String question)
+    public String askAboutDataset(Long datasetId, String question, Jwt jwt)
             throws IOException {
+
 
         if (question == null || question.isBlank()) {
             throw new IllegalArgumentException(
@@ -50,9 +59,10 @@ public class DatasetChatService {
 
         System.out.println("[CHAT] Loading dataset ID: " + datasetId);
 
-        Dataset dataset = datasetRepository.findById(datasetId)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Dataset not found with ID: " + datasetId));
+        User user = datasetAccessService.getCurrentUser(jwt);
+
+        Dataset dataset =
+        datasetAccessService.getAccessibleDataset(datasetId, user);
 
         System.out.println("[CHAT] Dataset loaded in "
                 + (System.currentTimeMillis() - startTime) + " ms");
@@ -64,11 +74,12 @@ public class DatasetChatService {
                     "The original uploaded Excel file is unavailable.");
         }
 
-        String datasetContext = datasetContextCache.get(datasetId);
+        String datasetContext = datasetContextCache.get(user.getId() + ":" + datasetId);
+
 
         if (datasetContext == null) {
             synchronized (datasetContextCache) {
-                datasetContext = datasetContextCache.get(datasetId);
+                datasetContext = datasetContextCache.get(user.getId() + ":" + datasetId);
 
                 if (datasetContext == null) {
                     startTime = System.currentTimeMillis();
@@ -76,8 +87,7 @@ public class DatasetChatService {
 
                     
                     CleaningResult result =
-                            cleaningService.cleanDataset(dataset.getId());
-
+                        cleaningService.cleanDataset(dataset.getId(), user);
                     System.out.println("[CHAT] Cleaning completed in "
                             + (System.currentTimeMillis() - startTime) + " ms");
 
@@ -97,7 +107,10 @@ public class DatasetChatService {
                     System.out.println("[CHAT] Workbook analysis completed in "
                             + (System.currentTimeMillis() - startTime) + " ms");
 
-                    datasetContextCache.put(datasetId, datasetContext);
+                    datasetContextCache.put(
+                    user.getId() + ":" + datasetId,
+                    datasetContext
+                    );
                 }
             }
         } else {
@@ -925,6 +938,6 @@ for (int col = 0; col < columnCount; col++) {
 
     private record NumericEntry(double value, int rowIndex) {}
 
-    private final Map<Long, String> datasetContextCache =
+    private final Map<String, String> datasetContextCache =
         new ConcurrentHashMap<>();
 }

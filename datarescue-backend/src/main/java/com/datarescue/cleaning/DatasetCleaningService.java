@@ -1,10 +1,12 @@
-
 package com.datarescue.cleaning;
-
 import com.datarescue.entity.Dataset;
 import com.datarescue.repository.DatasetRepository;
 import org.apache.poi.ss.usermodel.*;
 import org.springframework.stereotype.Service;
+
+
+import com.datarescue.entity.User;
+import com.datarescue.service.DatasetAccessService;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -15,16 +17,20 @@ import java.util.*;
 public class DatasetCleaningService {
 
     private final DatasetRepository datasetRepository;
+    private final DatasetAccessService datasetAccessService;
 
-    public DatasetCleaningService(DatasetRepository datasetRepository) {
-        this.datasetRepository = datasetRepository;
-    }
+   public DatasetCleaningService(
+        DatasetRepository datasetRepository,
+        DatasetAccessService datasetAccessService) {
+    this.datasetRepository = datasetRepository;
+    this.datasetAccessService = datasetAccessService;
+}
 
-    public CleaningResult cleanDataset(Long datasetId) throws IOException {
+    public CleaningResult cleanDataset(Long datasetId, User user)
+        throws IOException {
 
-        Dataset dataset = datasetRepository.findById(datasetId)
-                .orElseThrow(() -> new RuntimeException(
-                        "Dataset not found with id: " + datasetId));
+        Dataset dataset =
+        datasetAccessService.getAccessibleDataset(datasetId, user);
 
         byte[] originalFile = dataset.getFileData();
 

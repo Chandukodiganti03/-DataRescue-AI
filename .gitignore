@@ -29,3 +29,11 @@ Thumbs.db
 # Spring Boot configuration containing local credentials
 **/src/main/resources/application.properties
 **/src/main/resources/application.yml
+# Local database backups
+/database-backups/
+
+# Local temporary source backups
+*.backup
+*.before-soft-delete
+
+*.before-admin-restore

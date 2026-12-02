@@ -75,6 +75,21 @@ export class DatasetService {
     );
   }
 
+  getDeletedDatasets(): Observable<Dataset[]> {
+  return this.http.get<Dataset[]>(
+    `${this.apiUrl}/datasets/deleted`
+  );
+}
+
+restoreDataset(id: number): Observable<string> {
+  return this.http.put(
+    `${this.apiUrl}/datasets/${id}/restore`,
+    null,
+    { responseType: 'text' }
+  );
+}
+
+
   getDatasetById(id: number): Observable<Dataset> {
     return this.http.get<Dataset>(
       `${this.apiUrl}/datasets/${id}`
@@ -93,13 +108,6 @@ export class DatasetService {
       { responseType: 'text' }
     );
   }
-
-  // cleanDataset(id: number): Observable<Blob> {
-  //   return this.http.get(
-  //     `${this.apiUrl}/clean/${id}`,
-  //     { responseType: 'blob' }
-  //   );
-  // }
 
 
   cleanDataset(id: number): Observable<string> {

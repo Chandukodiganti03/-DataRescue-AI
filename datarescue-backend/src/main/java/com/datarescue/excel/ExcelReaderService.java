@@ -26,13 +26,6 @@ public class ExcelReaderService {
 
             Sheet sheet = workbook.getSheetAt(0);
 
-            /*
-             * Detect the real dataset header.
-             *
-             * This handles messy Excel files where the first
-             * few rows may contain titles, descriptions,
-             * merged cells, or other non-table information.
-             */
             int headerRowIndex = findHeaderRow(sheet);
 
             if (headerRowIndex == -1) {
@@ -48,15 +41,8 @@ public class ExcelReaderService {
 
             Row headerRow = sheet.getRow(headerRowIndex);
 
-            /*
-             * Determine the real number of columns
-             * from the detected header row.
-             */
             totalColumns = getActualColumnCount(headerRow);
 
-            /*
-             * Read column names.
-             */
             for (int columnIndex = 0;
                  columnIndex < totalColumns;
                  columnIndex++) {
@@ -74,9 +60,7 @@ public class ExcelReaderService {
                 columnNames.add(columnName);
             }
 
-            /*
-             * Analyze data rows after the header.
-             */
+
             for (int rowIndex = headerRowIndex + 1;
                  rowIndex <= sheet.getLastRowNum();
                  rowIndex++) {
@@ -118,12 +102,6 @@ public class ExcelReaderService {
                             .append("|");
                 }
 
-                /*
-                 * Ignore completely empty rows.
-                 *
-                 * Missing values are counted only for
-                 * actual data rows.
-                 */
                 if (!rowHasData) {
                     continue;
                 }
@@ -151,13 +129,6 @@ public class ExcelReaderService {
         );
     }
 
-
-    /*
-     * Detect the most likely real table header.
-     *
-     * This is intentionally the same logic used by
-     * ExcelPreviewService and DatasetCleaningService.
-     */
     private int findHeaderRow(Sheet sheet) {
 
         int bestHeaderRow = -1;
@@ -213,10 +184,6 @@ public class ExcelReaderService {
                 }
             }
 
-            /*
-             * A useful header should contain
-             * multiple text values.
-             */
             if (nonEmptyCells < 3 ||
                     textCells < 3) {
 
@@ -233,19 +200,12 @@ public class ExcelReaderService {
                     + (textRatio * 5.0)
                     - (numericCells * 2.0);
 
-            /*
-             * Prefer headers that appear earlier
-             * in the worksheet.
-             */
+
             double positionPenalty =
                     rowIndex * 0.75;
 
             score -= positionPenalty;
 
-            /*
-             * Give extra weight to common
-             * column-header words.
-             */
             for (String value : values) {
 
                 if (value.contains("date")
@@ -278,11 +238,6 @@ public class ExcelReaderService {
             }
         }
 
-        /*
-         * Fallback:
-         * if no strong header is found,
-         * use the first row containing data.
-         */
         if (bestHeaderRow != -1) {
             return bestHeaderRow;
         }

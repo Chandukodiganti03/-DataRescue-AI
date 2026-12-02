@@ -1,5 +1,8 @@
+
 package com.datarescue.analysis;
 
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -14,15 +17,14 @@ public class ColumnQualityController {
     public ColumnQualityController(
             ColumnQualityService columnQualityService) {
 
-        this.columnQualityService =
-                columnQualityService;
+        this.columnQualityService = columnQualityService;
     }
 
     @GetMapping("/columns/{datasetId}")
     public List<ColumnQualityResult> analyzeColumns(
-            @PathVariable Long datasetId) {
+            @PathVariable Long datasetId,
+            @AuthenticationPrincipal Jwt jwt) {
 
-        return columnQualityService
-                .analyzeColumns(datasetId);
+        return columnQualityService.analyzeColumns(datasetId, jwt);
     }
 }
