@@ -1,22 +1,30 @@
-<!--
-<router-outlet></router-outlet>
-
-<app-chatbot></app-chatbot> -->
-
-
-
 
 <ng-container *ngIf="authService.isLoggedIn()">
   <header class="app-header">
-    <div class="app-brand">DataRescue AI</div>
+
+    <div class="app-brand">
+      <div class="brand-icon">DR</div>
+      <div class="brand-text">
+        <h2>DataRescue <span>AI</span></h2>
+        <small>Intelligent Data Platform</small>
+      </div>
+    </div>
 
     <div class="user-info">
-      <span *ngIf="currentUser">
-        {{ currentUser.displayName }} ({{ currentUser.role }})
-      </span>
+      <div class="user-avatar">
+        {{ currentUser?.displayName?.charAt(0)?.toUpperCase() }}
+      </div>
 
-      <button type="button" (click)="logout()">Logout</button>
+      <div class="user-details" *ngIf="currentUser">
+        <span class="user-name">{{ currentUser.displayName }}</span>
+        <span class="user-role">{{ currentUser.role }}</span>
+      </div>
+
+      <button type="button" class="logout-btn" (click)="logout()">
+        Logout
+      </button>
     </div>
+
   </header>
 </ng-container>
 

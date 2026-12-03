@@ -1,0 +1,154 @@
+
+.app-header {
+  width: calc(100% - 56px);
+  min-height: 113px;
+  margin: 22px 28px;
+  padding: 20px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #142f60;
+  color: #ffffff;
+  border-radius: 22px;
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.12);
+}
+
+.app-brand {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.brand-icon {
+  width: 70px;
+  height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 13px;
+  background: #ffffff;
+  color: #2055ae;
+  font-size: 30px;
+  font-weight: 700;
+}
+
+.brand-text h2 {
+  margin: 0;
+  color: #ffffff;
+  font-size: 25px;
+  font-weight: 750;
+}
+
+.brand-text h2 span {
+  color: #8ed8ff;
+}
+
+.brand-text small {
+  display: block;
+  margin-top: 9px;
+  color: #d3e2fa;
+  font-size: 17px;
+}
+
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.user-avatar {
+  width: 60px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #dbeafe;
+  color: #2055ae;
+  font-size: 25px;
+  font-weight: 700;
+}
+
+.user-details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  margin-right: 1px;
+}
+
+.user-name {
+  color: #ffffff;
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.user-role {
+  padding: 4px 12px;
+  border-radius: 20px;
+  background: #173d79;
+  color: #45a9ff;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.logout-btn {
+  padding: 15px 21px;
+  border: 1px solid #ffffff;
+  border-radius: 13px;
+  background: transparent;
+  color: #ffffff;
+  font-size: 17px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.logout-btn:hover {
+  background: #ffffff;
+  color: #142f60;
+}
+
+@media (max-width: 650px) {
+  .app-header {
+    width: calc(100% - 24px);
+    min-height: auto;
+    margin: 12px;
+    padding: 14px;
+    gap: 12px;
+    border-radius: 15px;
+  }
+
+  .brand-icon {
+    width: 45px;
+    height: 45px;
+    font-size: 20px;
+  }
+
+  .brand-text h2 {
+    font-size: 16px;
+  }
+
+  .brand-text small {
+    font-size: 10px;
+    margin-top: 4px;
+  }
+
+  .user-avatar {
+    display: none;
+  }
+
+  .user-name {
+    font-size: 12px;
+  }
+
+  .user-role {
+    font-size: 10px;
+  }
+
+  .logout-btn {
+    padding: 9px 10px;
+    font-size: 11px;
+  }
+}
