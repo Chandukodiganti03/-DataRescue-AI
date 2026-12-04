@@ -43,14 +43,20 @@ public class SecurityConfig {
     private String jwtSecret;
 
 
-    @Value("${APP_CORS_ORIGIN:http://localhost:4200}")
-private String appCorsOrigin;
+//     @Value("${APP_CORS_ORIGIN:http://localhost:4200}")
+// private String appCorsOrigin;
+
+private static final List<String> ALLOWED_ORIGINS = List.of(
+    "http://localhost:4200",
+    "https://data-rescue-kyo0rpl0q-data-rescue-ai.vercel.app"
+);
 
 @Bean
 public CorsConfigurationSource corsConfigurationSource() {
     CorsConfiguration configuration = new CorsConfiguration();
 
-    configuration.setAllowedOrigins(List.of(appCorsOrigin));
+    // configuration.setAllowedOrigins(List.of(appCorsOrigin));
+    configuration.setAllowedOrigins(ALLOWED_ORIGINS);
     configuration.setAllowedMethods(
         List.of("GET", "POST", "PUT", "DELETE", "OPTIONS")
     );
@@ -72,7 +78,8 @@ public CorsConfigurationSource corsConfigurationSource() {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
             .csrf(csrf -> csrf.disable())
-            .cors(Customizer.withDefaults())
+            // .cors(Customizer.withDefaults())
+            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .sessionManagement(session ->
                 session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
             )
